@@ -1,4 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin";
+import { getMissingEnvVars, hasAdminSupabaseEnv } from "@/lib/supabase/env";
 import type {
   PublicTaskPage,
   SiteSettings,
@@ -20,7 +21,9 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   updated_at: new Date().toISOString(),
 };
 
-function isSchemaMissingError(error: { code?: string; message?: string } | null): boolean {
+function isSchemaMissingError(
+  error: { code?: string; message?: string } | null
+): boolean {
   if (!error) return false;
   const msg = (error.message || "").toLowerCase();
   return (
@@ -34,7 +37,10 @@ function isSchemaMissingError(error: { code?: string; message?: string } | null)
 function normalizeSteps(raw: unknown): TaskStep[] {
   if (!Array.isArray(raw)) return [];
   return raw.map((item, idx) => {
-    const step = (item && typeof item === "object" ? item : {}) as Record<string, unknown>;
+    const step = (item && typeof item === "object" ? item : {}) as Record<
+      string,
+      unknown
+    >;
     const color =
       step.color === "blue" ||
       step.color === "purple" ||
@@ -54,9 +60,13 @@ function normalizeSteps(raw: unknown): TaskStep[] {
         : (["user", "clipboard", "shield"] as const)[idx % 3];
 
     return {
-      badge: typeof step.badge === "string" && step.badge ? step.badge : `ধাপ ${idx + 1}`,
+      badge:
+        typeof step.badge === "string" && step.badge
+          ? step.badge
+          : `ধাপ ${idx + 1}`,
       title: typeof step.title === "string" ? step.title : "",
-      description: typeof step.description === "string" ? step.description : "",
+      description:
+        typeof step.description === "string" ? step.description : "",
       color,
       icon,
     };
@@ -80,7 +90,17 @@ export function sanitizeTaskForPublic(task: TaskPage): PublicTaskPage {
 export async function getSiteSettings(): Promise<{
   settings: SiteSettings;
   schemaMissing: boolean;
+  missingEnv: string[];
 }> {
+  const missingEnv = getMissingEnvVars();
+  if (!hasAdminSupabaseEnv()) {
+    return {
+      settings: DEFAULT_SITE_SETTINGS,
+      schemaMissing: false,
+      missingEnv,
+    };
+  }
+
   try {
     const supabase = createAdminClient();
     const { data, error } = await supabase
@@ -91,7 +111,11 @@ export async function getSiteSettings(): Promise<{
 
     if (error) {
       if (isSchemaMissingError(error)) {
-        return { settings: DEFAULT_SITE_SETTINGS, schemaMissing: true };
+        return {
+          settings: DEFAULT_SITE_SETTINGS,
+          schemaMissing: true,
+          missingEnv,
+        };
       }
       throw error;
     }
@@ -99,11 +123,16 @@ export async function getSiteSettings(): Promise<{
     return {
       settings: (data as SiteSettings | null) ?? DEFAULT_SITE_SETTINGS,
       schemaMissing: false,
+      missingEnv,
     };
   } catch (err) {
     const e = err as { code?: string; message?: string };
     if (isSchemaMissingError(e)) {
-      return { settings: DEFAULT_SITE_SETTINGS, schemaMissing: true };
+      return {
+        settings: DEFAULT_SITE_SETTINGS,
+        schemaMissing: true,
+        missingEnv,
+      };
     }
     throw err;
   }
@@ -112,7 +141,13 @@ export async function getSiteSettings(): Promise<{
 export async function getActiveTasks(): Promise<{
   tasks: PublicTaskPage[];
   schemaMissing: boolean;
+  missingEnv: string[];
 }> {
+  const missingEnv = getMissingEnvVars();
+  if (!hasAdminSupabaseEnv()) {
+    return { tasks: [], schemaMissing: false, missingEnv };
+  }
+
   try {
     const supabase = createAdminClient();
     const { data, error } = await supabase
@@ -124,19 +159,22 @@ export async function getActiveTasks(): Promise<{
 
     if (error) {
       if (isSchemaMissingError(error)) {
-        return { tasks: [], schemaMissing: true };
+        return { tasks: [], schemaMissing: true, missingEnv };
       }
       throw error;
     }
 
     return {
-      tasks: ((data as TaskPage[]) || []).map(normalizeTask).map(sanitizeTaskForPublic),
+      tasks: ((data as TaskPage[]) || [])
+        .map(normalizeTask)
+        .map(sanitizeTaskForPublic),
       schemaMissing: false,
+      missingEnv,
     };
   } catch (err) {
     const e = err as { code?: string; message?: string };
     if (isSchemaMissingError(e)) {
-      return { tasks: [], schemaMissing: true };
+      return { tasks: [], schemaMissing: true, missingEnv };
     }
     throw err;
   }
@@ -145,7 +183,13 @@ export async function getActiveTasks(): Promise<{
 export async function getPublicTaskBySlug(slug: string): Promise<{
   task: PublicTaskPage | null;
   schemaMissing: boolean;
+  missingEnv: string[];
 }> {
+  const missingEnv = getMissingEnvVars();
+  if (!hasAdminSupabaseEnv()) {
+    return { task: null, schemaMissing: false, missingEnv };
+  }
+
   try {
     const supabase = createAdminClient();
     const { data, error } = await supabase
@@ -156,23 +200,24 @@ export async function getPublicTaskBySlug(slug: string): Promise<{
 
     if (error) {
       if (isSchemaMissingError(error)) {
-        return { task: null, schemaMissing: true };
+        return { task: null, schemaMissing: true, missingEnv };
       }
       throw error;
     }
 
     if (!data) {
-      return { task: null, schemaMissing: false };
+      return { task: null, schemaMissing: false, missingEnv };
     }
 
     return {
       task: sanitizeTaskForPublic(normalizeTask(data as TaskPage)),
       schemaMissing: false,
+      missingEnv,
     };
   } catch (err) {
     const e = err as { code?: string; message?: string };
     if (isSchemaMissingError(e)) {
-      return { task: null, schemaMissing: true };
+      return { task: null, schemaMissing: true, missingEnv };
     }
     throw err;
   }
@@ -183,7 +228,19 @@ export async function getAdminDashboardData(): Promise<{
   submissions: TaskSubmission[];
   settings: SiteSettings;
   schemaMissing: boolean;
+  missingEnv: string[];
 }> {
+  const missingEnv = getMissingEnvVars();
+  if (!hasAdminSupabaseEnv()) {
+    return {
+      tasks: [],
+      submissions: [],
+      settings: DEFAULT_SITE_SETTINGS,
+      schemaMissing: false,
+      missingEnv,
+    };
+  }
+
   try {
     const supabase = createAdminClient();
 
@@ -211,6 +268,7 @@ export async function getAdminDashboardData(): Promise<{
         submissions: [],
         settings: DEFAULT_SITE_SETTINGS,
         schemaMissing: true,
+        missingEnv,
       };
     }
 
@@ -223,6 +281,7 @@ export async function getAdminDashboardData(): Promise<{
       submissions: (submissionsRes.data as TaskSubmission[]) || [],
       settings: (settingsRes.data as SiteSettings | null) ?? DEFAULT_SITE_SETTINGS,
       schemaMissing: false,
+      missingEnv,
     };
   } catch (err) {
     const e = err as { code?: string; message?: string };
@@ -232,6 +291,7 @@ export async function getAdminDashboardData(): Promise<{
         submissions: [],
         settings: DEFAULT_SITE_SETTINGS,
         schemaMissing: true,
+        missingEnv,
       };
     }
     throw err;

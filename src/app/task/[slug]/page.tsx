@@ -28,10 +28,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export default async function TaskNestedSlugPage({ params }: PageProps) {
   const { slug } = await params;
   const decoded = decodeURIComponent(slug);
-  const { task, schemaMissing } = await getPublicTaskBySlug(decoded);
+  const { task, schemaMissing, missingEnv } = await getPublicTaskBySlug(decoded);
 
-  if (schemaMissing) {
-    return <SchemaSetupNotice />;
+  if (missingEnv.length > 0 || schemaMissing) {
+    return <SchemaSetupNotice missingEnv={missingEnv} />;
   }
 
   if (!task) {

@@ -6,11 +6,11 @@ import { SchemaSetupNotice } from "@/components/SchemaSetupNotice";
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const [{ settings, schemaMissing }, { tasks, schemaMissing: tasksMissing }] =
+  const [{ settings, schemaMissing, missingEnv }, { tasks, schemaMissing: tasksMissing }] =
     await Promise.all([getSiteSettings(), getActiveTasks()]);
 
-  if (schemaMissing || tasksMissing) {
-    return <SchemaSetupNotice />;
+  if (missingEnv.length > 0 || schemaMissing || tasksMissing) {
+    return <SchemaSetupNotice missingEnv={missingEnv} />;
   }
 
   if (settings.home_mode === "redirect" && settings.redirect_slug) {

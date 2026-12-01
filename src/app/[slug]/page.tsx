@@ -45,10 +45,10 @@ export default async function DynamicTaskSlugPage({ params }: PageProps) {
     notFound();
   }
 
-  const { task, schemaMissing } = await getPublicTaskBySlug(decoded);
+  const { task, schemaMissing, missingEnv } = await getPublicTaskBySlug(decoded);
 
-  if (schemaMissing) {
-    return <SchemaSetupNotice />;
+  if (missingEnv.length > 0 || schemaMissing) {
+    return <SchemaSetupNotice missingEnv={missingEnv} />;
   }
 
   if (!task) {
