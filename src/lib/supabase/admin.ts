@@ -1,4 +1,5 @@
-import { createClient, type User } from "@supabase/supabase-js";
+import { createClient } from "@supabase/supabase-js";
+export { isAdminUser } from "@/lib/supabase/env";
 
 export const SCREENSHOTS_BUCKET = "task-screenshots";
 
@@ -41,19 +42,4 @@ export async function ensureScreenshotsBucket() {
       throw createError;
     }
   }
-}
-
-export function isAdminUser(user: User | null | undefined): boolean {
-  if (!user) return false;
-
-  const allowedEmails = (process.env.ADMIN_EMAIL || "")
-    .split(",")
-    .map((e) => e.trim().toLowerCase())
-    .filter(Boolean);
-
-  if (allowedEmails.length > 0) {
-    return !!user.email && allowedEmails.includes(user.email.toLowerCase());
-  }
-
-  return user.app_metadata?.role === "admin";
 }
