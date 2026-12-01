@@ -17,9 +17,9 @@ const jakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "TaskBD — স্মার্ট মাইক্রো টাস্ক ও আর্নিং প্ল্যাটফর্ম",
+  title: "TaskBD — স্মার্ট টাস্ক গাইড ও প্রুফ সাবমিশন",
   description:
-    "সহজ মাইক্রো টাস্ক সম্পন্ন করে আয় করুন অথবা আপনার ব্যবসার জন্য রিয়াল ইউজার দিয়ে কাজ করিয়ে নিন।",
+    "সহজ নিয়ম অনুসরণ করে কাজ সম্পন্ন করুন এবং স্ক্রিনশট প্রুফ সাবমিট করুন।",
 };
 
 export default function RootLayout({

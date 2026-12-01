@@ -9,6 +9,7 @@
   --bg-surface: #f4f7ff;
   --hero-gradient: linear-gradient(135deg, #1d35a3 0%, #4338ca 48%, #7c3aed 100%);
   --cta-gradient: linear-gradient(90deg, #6d28d9 0%, #c026d3 50%, #e11d48 100%);
+  --submit-gradient: linear-gradient(90deg, #059669 0%, #10b981 50%, #14b8a6 100%);
 }
 
 body {
@@ -25,16 +26,81 @@ body {
 
 .cta-pill {
   background: var(--cta-gradient);
-  box-shadow: 0 12px 28px -8px rgba(225, 29, 72, 0.55);
+  box-shadow: 0 14px 30px -8px rgba(225, 29, 72, 0.52);
   transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
 }
 
 .cta-pill:hover {
   transform: translateY(-2px);
-  box-shadow: 0 16px 34px -8px rgba(192, 38, 211, 0.65);
+  box-shadow: 0 18px 36px -8px rgba(192, 38, 211, 0.65);
   filter: brightness(1.06);
 }
 
 .cta-pill:active {
   transform: translateY(0);
+}
+
+.submit-pill {
+  background: var(--submit-gradient);
+  box-shadow: 0 14px 28px -8px rgba(5, 150, 105, 0.45);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+
+.submit-pill:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 18px 34px -8px rgba(16, 185, 129, 0.58);
+  filter: brightness(1.05);
+}
+
+@keyframes confetti-fall {
+  0% {
+    transform: translateY(-15vh) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(105vh) rotate(540deg);
+    opacity: 0.15;
+  }
+}
+
+@keyframes pop-in {
+  0% {
+    transform: scale(0.86);
+    opacity: 0;
+  }
+  65% {
+    transform: scale(1.03);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes pulse-ring {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.7;
+  }
+  70% {
+    transform: scale(1.25);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.25);
+    opacity: 0;
+  }
+}
+
+.animate-confetti {
+  animation: confetti-fall linear infinite;
+}
+
+.animate-pop-in {
+  animation: pop-in 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-pulse-ring {
+  animation: pulse-ring 2s cubic-bezier(0.24, 0, 0.38, 1) infinite;
 }
