@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 import { getAuthenticatedAdmin } from "@/lib/admin-auth";
 import { createAdminClient } from "@/lib/supabase/admin";
+import {
+  DEFAULT_INSTRUCTIONS_TITLE,
+  DEFAULT_SCREENSHOT_LABEL,
+  normalizeTask,
+} from "@/lib/data";
 import type { SecretCodeMode, TaskStep } from "@/types/task";
 
 const RESERVED_SLUGS = new Set(["admin", "api", "task", "favicon.ico", "robots.txt"]);
@@ -57,7 +62,8 @@ export async function GET() {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
-  return NextResponse.json({ tasks: data });
+  const tasks = ((data as Record<string, unknown>[]) || []).map(normalizeTask);
+  return NextResponse.json({ tasks });
 }
 
 export async function POST(req: Request) {
@@ -85,6 +91,17 @@ export async function POST(req: Request) {
       );
     }
 
+    const stepsPayload = {
+      items: sanitizeSteps(body.steps),
+      instructions_title: String(
+        body.instructions_title || DEFAULT_INSTRUCTIONS_TITLE
+      ).trim(),
+      screenshot_label: String(
+        body.screenshot_label || DEFAULT_SCREENSHOT_LABEL
+      ).trim(),
+      screenshot_hint: String(body.screenshot_hint ?? "").trim(),
+    };
+
     const payload = {
       slug,
       sort_order: Number(body.sort_order) || 1,
@@ -93,7 +110,7 @@ export async function POST(req: Request) {
       title,
       highlight_word: String(body.highlight_word || "").trim(),
       subtitle: String(body.subtitle || "").trim(),
-      steps: sanitizeSteps(body.steps),
+      steps: stepsPayload,
       warning_text: String(body.warning_text || "").trim(),
       helper_text: String(body.helper_text || "").trim(),
       cta_text: String(body.cta_text || "কাজ শুরু করুন").trim(),
@@ -118,9 +135,7 @@ export async function POST(req: Request) {
       submit_button_text: String(
         body.submit_button_text || "কাজ সম্পন্ন — সাবমিট করুন"
       ).trim(),
-      congrats_title: String(
-        body.congrats_title || "Congratulations!"
-      ).trim(),
+      congrats_title: String(body.congrats_title || "Congratulations!").trim(),
       congrats_subtitle: String(
         body.congrats_subtitle || "TASK COMPLETED"
       ).trim(),
@@ -147,7 +162,10 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
-    return NextResponse.json({ task: data }, { status: 201 });
+    return NextResponse.json(
+      { task: normalizeTask(data as Record<string, unknown>) },
+      { status: 201 }
+    );
   } catch {
     return NextResponse.json({ error: "অবৈধ অনুরোধ।" }, { status: 400 });
   }

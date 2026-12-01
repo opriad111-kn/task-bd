@@ -20,6 +20,7 @@ export interface TaskPage {
   title: string;
   highlight_word: string;
   subtitle: string;
+  instructions_title: string;
   steps: TaskStep[];
   warning_text: string;
   helper_text: string;
@@ -34,6 +35,8 @@ export interface TaskPage {
   worker_field_label: string;
   worker_field_placeholder: string;
   screenshot_required: boolean;
+  screenshot_label: string;
+  screenshot_hint: string;
   submit_button_text: string;
   congrats_title: string;
   congrats_subtitle: string;

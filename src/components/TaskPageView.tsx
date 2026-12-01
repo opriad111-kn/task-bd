@@ -8,8 +8,10 @@ import {
   ClipboardCheck,
   Copy,
   ImagePlus,
+  Info,
   KeyRound,
   Link2,
+  ListChecks,
   Loader2,
   Rocket,
   ShieldCheck,
@@ -29,40 +31,40 @@ import {
 const STEP_COLOR_STYLES: Record<
   StepColor,
   {
-    card: string;
+    row: string;
     badge: string;
     iconBox: string;
     title: string;
   }
 > = {
   blue: {
-    card: "bg-gradient-to-br from-blue-50 via-sky-50 to-blue-100/85 border-blue-500/80 border-b-4 border-b-blue-600",
+    row: "bg-gradient-to-r from-blue-50/90 via-sky-50/80 to-blue-100/60 border-blue-200/90",
     badge: "bg-blue-600",
-    iconBox: "from-blue-500 to-blue-700 shadow-blue-500/35",
+    iconBox: "from-blue-500 to-blue-700 shadow-blue-500/30",
     title: "text-blue-950",
   },
   purple: {
-    card: "bg-gradient-to-br from-purple-50 via-fuchsia-50 to-purple-100/85 border-purple-500/80 border-b-4 border-b-purple-600",
+    row: "bg-gradient-to-r from-purple-50/90 via-fuchsia-50/80 to-purple-100/60 border-purple-200/90",
     badge: "bg-purple-600",
-    iconBox: "from-purple-500 to-violet-700 shadow-purple-500/35",
+    iconBox: "from-purple-500 to-violet-700 shadow-purple-500/30",
     title: "text-purple-950",
   },
   green: {
-    card: "bg-gradient-to-br from-emerald-50 via-green-50 to-emerald-100/85 border-emerald-500/80 border-b-4 border-b-emerald-600",
+    row: "bg-gradient-to-r from-emerald-50/90 via-green-50/80 to-emerald-100/60 border-emerald-200/90",
     badge: "bg-emerald-600",
-    iconBox: "from-emerald-500 to-green-700 shadow-emerald-500/35",
+    iconBox: "from-emerald-500 to-green-700 shadow-emerald-500/30",
     title: "text-emerald-950",
   },
   amber: {
-    card: "bg-gradient-to-br from-amber-50 via-yellow-50 to-amber-100/85 border-amber-500/80 border-b-4 border-b-amber-600",
+    row: "bg-gradient-to-r from-amber-50/90 via-yellow-50/80 to-amber-100/60 border-amber-200/90",
     badge: "bg-amber-600",
-    iconBox: "from-amber-500 to-orange-600 shadow-amber-500/35",
+    iconBox: "from-amber-500 to-orange-600 shadow-amber-500/30",
     title: "text-amber-950",
   },
   pink: {
-    card: "bg-gradient-to-br from-pink-50 via-rose-50 to-pink-100/85 border-pink-500/80 border-b-4 border-b-pink-600",
+    row: "bg-gradient-to-r from-pink-50/90 via-rose-50/80 to-pink-100/60 border-pink-200/90",
     badge: "bg-pink-600",
-    iconBox: "from-pink-500 to-rose-600 shadow-pink-500/35",
+    iconBox: "from-pink-500 to-rose-600 shadow-pink-500/30",
     title: "text-rose-950",
   },
 };
@@ -255,6 +257,8 @@ export function TaskPageView({ task }: TaskPageViewProps) {
   const showSecretCodeInput =
     task.secret_code_mode === "verify" || task.secret_code_mode === "collect";
 
+  const hasInstructions = task.steps.length > 0 || Boolean(task.warning_text);
+
   return (
     <main className="min-h-screen px-4 py-6 sm:py-10">
       <div className="mx-auto max-w-xl space-y-5">
@@ -283,57 +287,74 @@ export function TaskPageView({ task }: TaskPageViewProps) {
           </div>
         </section>
 
-        {/* Step Cards (Clean without extra right arrow circles) */}
-        {task.steps.length > 0 ? (
-          <section className="space-y-4">
-            {task.steps.map((item, idx) => {
-              const style = STEP_COLOR_STYLES[item.color] || STEP_COLOR_STYLES.blue;
-              const Icon = renderStepIcon(item.icon);
-              return (
-                <div
-                  key={`${item.badge}-${idx}`}
-                  className={`flex items-center gap-4 rounded-2xl border-2 p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${style.card}`}
-                >
-                  <div
-                    className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br text-white shadow-lg ${style.iconBox}`}
-                  >
-                    <Icon className="h-7 w-7" />
-                  </div>
-
-                  <div className="min-w-0 flex-1">
-                    {item.badge ? (
-                      <span
-                        className={`inline-block rounded-full px-3 py-0.5 text-xs font-bold text-white ${style.badge}`}
-                      >
-                        {item.badge}
-                      </span>
-                    ) : null}
-                    <h2
-                      className={`mt-1 text-lg font-bold leading-snug sm:text-xl ${style.title}`}
-                    >
-                      {item.title}
-                    </h2>
-                    {item.description ? (
-                      <p className="mt-0.5 text-sm leading-relaxed text-slate-700">
-                        {item.description}
-                      </p>
-                    ) : null}
-                  </div>
+        {/* ONE Unified User-Friendly Instructions Box (All steps + warning inside 1 card) */}
+        {hasInstructions ? (
+          <section className="overflow-hidden rounded-3xl border-2 border-indigo-200/90 bg-white shadow-xl shadow-indigo-950/5">
+            <div className="flex items-center justify-between gap-2 border-b border-indigo-100 bg-gradient-to-r from-indigo-50 via-violet-50 to-sky-50 px-5 py-3.5">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-sm">
+                  <ListChecks className="h-4 w-4" />
                 </div>
-              );
-            })}
-          </section>
-        ) : null}
-
-        {/* Warning / Trust Box */}
-        {task.warning_text ? (
-          <section className="flex items-center gap-3.5 rounded-2xl border-2 border-amber-400 border-b-4 border-b-amber-500 bg-gradient-to-r from-amber-50 via-yellow-50 to-amber-100/90 p-4 shadow-sm">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-rose-500 to-amber-500 text-white shadow-md">
-              <AlertTriangle className="h-6 w-6" />
+                <h2 className="text-base font-bold text-indigo-950 sm:text-lg">
+                  {task.instructions_title || "কাজের নিয়মাবলী — যা যা করতে হবে"}
+                </h2>
+              </div>
+              {task.steps.length > 0 ? (
+                <span className="shrink-0 rounded-full bg-indigo-100 px-3 py-0.5 text-xs font-bold text-indigo-800">
+                  {task.steps.length}টি ধাপ
+                </span>
+              ) : null}
             </div>
-            <p className="text-sm font-semibold leading-relaxed text-slate-800 sm:text-base">
-              {task.warning_text}
-            </p>
+
+            <div className="space-y-3 p-4 sm:p-5">
+              {task.steps.map((item, idx) => {
+                const style = STEP_COLOR_STYLES[item.color] || STEP_COLOR_STYLES.blue;
+                const Icon = renderStepIcon(item.icon);
+                return (
+                  <div
+                    key={`${item.badge}-${idx}`}
+                    className={`flex items-start gap-3.5 rounded-2xl border p-3.5 transition ${style.row}`}
+                  >
+                    <div
+                      className={`mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-white shadow-md sm:h-12 sm:w-12 ${style.iconBox}`}
+                    >
+                      <Icon className="h-5 w-5 sm:h-6 sm:w-6" />
+                    </div>
+
+                    <div className="min-w-0 flex-1">
+                      {item.badge ? (
+                        <span
+                          className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold text-white ${style.badge}`}
+                        >
+                          {item.badge}
+                        </span>
+                      ) : null}
+                      <h3
+                        className={`mt-1 text-base font-bold leading-snug sm:text-lg ${style.title}`}
+                      >
+                        {item.title}
+                      </h3>
+                      {item.description ? (
+                        <p className="mt-0.5 text-sm leading-relaxed text-slate-700">
+                          {item.description}
+                        </p>
+                      ) : null}
+                    </div>
+                  </div>
+                );
+              })}
+
+              {task.warning_text ? (
+                <div className="flex items-center gap-3 rounded-2xl border border-amber-300 bg-gradient-to-r from-amber-50 via-yellow-50 to-amber-100/90 p-3.5">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-rose-500 to-amber-500 text-white shadow-sm">
+                    <AlertTriangle className="h-5 w-5" />
+                  </div>
+                  <p className="text-sm font-semibold leading-relaxed text-slate-800">
+                    {task.warning_text}
+                  </p>
+                </div>
+              ) : null}
+            </div>
           </section>
         ) : null}
 
@@ -376,7 +397,7 @@ export function TaskPageView({ task }: TaskPageViewProps) {
           </section>
         ) : null}
 
-        {/* Job Action Link CTA (Clean without arrow icon) */}
+        {/* Job Action Link CTA */}
         {task.job_url ? (
           <section className="pt-1 text-center">
             {task.helper_text ? (
@@ -453,16 +474,23 @@ export function TaskPageView({ task }: TaskPageViewProps) {
               </div>
             ) : null}
 
-            {/* Screenshot Dropzone / Preview */}
+            {/* Screenshot Dropzone + Admin-editable "What screenshot to submit" */}
             <div>
               <label className="mb-1.5 block text-sm font-bold text-slate-800">
-                কাজের স্ক্রিনশট আপলোড করুন
+                {task.screenshot_label || "কাজের স্ক্রিনশট আপলোড করুন"}
                 {task.screenshot_required ? (
                   <span className="ml-1 text-rose-500">*</span>
                 ) : (
                   <span className="ml-1 text-xs font-medium text-slate-500">(ঐচ্ছিক)</span>
                 )}
               </label>
+
+              {task.screenshot_hint ? (
+                <div className="mb-2.5 flex items-start gap-2 rounded-xl border border-indigo-200 bg-indigo-50/85 px-3.5 py-2.5 text-xs font-semibold leading-relaxed text-indigo-950 sm:text-sm">
+                  <Info className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600" />
+                  <span>{task.screenshot_hint}</span>
+                </div>
+              ) : null}
 
               <input
                 ref={fileInputRef}

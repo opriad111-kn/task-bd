@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 import { getAuthenticatedAdmin } from "@/lib/admin-auth";
 import { createAdminClient, SCREENSHOTS_BUCKET } from "@/lib/supabase/admin";
+import {
+  DEFAULT_INSTRUCTIONS_TITLE,
+  DEFAULT_SCREENSHOT_LABEL,
+  normalizeTask,
+} from "@/lib/data";
 import type { SecretCodeMode, TaskStep } from "@/types/task";
 
 const RESERVED_SLUGS = new Set(["admin", "api", "task", "favicon.ico", "robots.txt"]);
@@ -55,7 +60,6 @@ export async function PATCH(req: Request, context: RouteContext) {
     const body = (await req.json()) as Record<string, unknown>;
     const supabase = createAdminClient();
 
-    // Quick toggle support if only `is_active` is passed
     if (Object.keys(body).length === 1 && typeof body.is_active === "boolean") {
       const { data, error } = await supabase
         .from("tasks")
@@ -70,7 +74,9 @@ export async function PATCH(req: Request, context: RouteContext) {
       if (error) {
         return NextResponse.json({ error: error.message }, { status: 500 });
       }
-      return NextResponse.json({ task: data });
+      return NextResponse.json({
+        task: normalizeTask(data as Record<string, unknown>),
+      });
     }
 
     const slug = sanitizeSlug(body.slug);
@@ -89,6 +95,17 @@ export async function PATCH(req: Request, context: RouteContext) {
       );
     }
 
+    const stepsPayload = {
+      items: sanitizeSteps(body.steps),
+      instructions_title: String(
+        body.instructions_title || DEFAULT_INSTRUCTIONS_TITLE
+      ).trim(),
+      screenshot_label: String(
+        body.screenshot_label || DEFAULT_SCREENSHOT_LABEL
+      ).trim(),
+      screenshot_hint: String(body.screenshot_hint ?? "").trim(),
+    };
+
     const payload = {
       slug,
       sort_order: Number(body.sort_order) || 1,
@@ -97,7 +114,7 @@ export async function PATCH(req: Request, context: RouteContext) {
       title,
       highlight_word: String(body.highlight_word || "").trim(),
       subtitle: String(body.subtitle || "").trim(),
-      steps: sanitizeSteps(body.steps),
+      steps: stepsPayload,
       warning_text: String(body.warning_text || "").trim(),
       helper_text: String(body.helper_text || "").trim(),
       cta_text: String(body.cta_text || "কাজ শুরু করুন").trim(),
@@ -122,9 +139,7 @@ export async function PATCH(req: Request, context: RouteContext) {
       submit_button_text: String(
         body.submit_button_text || "কাজ সম্পন্ন — সাবমিট করুন"
       ).trim(),
-      congrats_title: String(
-        body.congrats_title || "Congratulations!"
-      ).trim(),
+      congrats_title: String(body.congrats_title || "Congratulations!").trim(),
       congrats_subtitle: String(
         body.congrats_subtitle || "TASK COMPLETED"
       ).trim(),
@@ -152,13 +167,14 @@ export async function PATCH(req: Request, context: RouteContext) {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
-    // Keep task_slug synced in submissions if slug changed
     await supabase
       .from("submissions")
       .update({ task_slug: slug })
       .eq("task_id", id);
 
-    return NextResponse.json({ task: data });
+    return NextResponse.json({
+      task: normalizeTask(data as Record<string, unknown>),
+    });
   } catch {
     return NextResponse.json({ error: "অবৈধ অনুরোধ।" }, { status: 400 });
   }

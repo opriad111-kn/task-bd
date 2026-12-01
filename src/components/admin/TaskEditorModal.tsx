@@ -74,6 +74,9 @@ export function TaskEditorModal({
     task?.subtitle ?? "সঠিক পদ্ধতিতে কাজটি সম্পন্ন করুন"
   );
 
+  const [instructionsTitle, setInstructionsTitle] = useState(
+    task?.instructions_title ?? "কাজের নিয়মাবলী — যা যা করতে হবে"
+  );
   const [steps, setSteps] = useState<TaskStep[]>(
     task?.steps?.length ? task.steps : DEFAULT_STEPS
   );
@@ -113,6 +116,13 @@ export function TaskEditorModal({
   );
   const [screenshotRequired, setScreenshotRequired] = useState(
     task?.screenshot_required ?? true
+  );
+  const [screenshotLabel, setScreenshotLabel] = useState(
+    task?.screenshot_label ?? "কাজের স্ক্রিনশট আপলোড করুন"
+  );
+  const [screenshotHint, setScreenshotHint] = useState(
+    task?.screenshot_hint ??
+      "কাজটি সম্পূর্ণ শেষ করার পর কনফার্মেশন বা ড্যাশবোর্ডের স্পষ্ট স্ক্রিনশট তুলে এখানে জমা দিন।"
   );
   const [submitButtonText, setSubmitButtonText] = useState(
     task?.submit_button_text ?? "কাজ সম্পন্ন — সাবমিট করুন"
@@ -182,6 +192,7 @@ export function TaskEditorModal({
         title,
         highlight_word: highlightWord,
         subtitle,
+        instructions_title: instructionsTitle,
         steps,
         warning_text: warningText,
         helper_text: helperText,
@@ -196,6 +207,8 @@ export function TaskEditorModal({
         worker_field_label: workerFieldLabel,
         worker_field_placeholder: workerFieldPlaceholder,
         screenshot_required: screenshotRequired,
+        screenshot_label: screenshotLabel,
+        screenshot_hint: screenshotHint,
         submit_button_text: submitButtonText,
         congrats_title: congratsTitle,
         congrats_subtitle: congratsSubtitle,
@@ -363,7 +376,7 @@ export function TaskEditorModal({
           <section className="rounded-2xl border border-purple-200 bg-purple-50/40 p-4">
             <div className="mb-3 flex items-center justify-between">
               <h3 className="text-sm font-extrabold text-purple-950">
-                ৩. কাজের ধাপসমূহ ({steps.length}টি)
+                ৩. কাজের নিয়মাবলী বক্স ({steps.length}টি ধাপ)
               </h3>
               <button
                 type="button"
@@ -373,6 +386,19 @@ export function TaskEditorModal({
                 <Plus className="h-3.5 w-3.5" />
                 নতুন ধাপ যোগ করুন
               </button>
+            </div>
+
+            <div className="mb-3">
+              <label className="mb-1 block text-xs font-bold text-slate-700">
+                নিয়মাবলী বক্সের হেডিং (সব ধাপ এই ১টি বক্সেই থাকবে)
+              </label>
+              <input
+                type="text"
+                value={instructionsTitle}
+                onChange={(e) => setInstructionsTitle(e.target.value)}
+                placeholder="কাজের নিয়মাবলী — যা যা করতে হবে"
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-semibold outline-none focus:border-purple-500"
+              />
             </div>
 
             <div className="space-y-3">
@@ -670,6 +696,36 @@ export function TaskEditorModal({
                   </div>
                 </>
               ) : null}
+
+              <div className="sm:col-span-2 border-t border-emerald-200/80 pt-3">
+                <p className="mb-2 text-xs font-extrabold text-emerald-900">
+                  স্ক্রিনশট আপলোড নির্দেশনা (কীসের স্ক্রিনশট দিতে হবে):
+                </p>
+              </div>
+              <div className="sm:col-span-2">
+                <label className="mb-1 block text-xs font-bold text-slate-700">
+                  স্ক্রিনশট ফিল্ডের শিরোনাম (Label)
+                </label>
+                <input
+                  type="text"
+                  value={screenshotLabel}
+                  onChange={(e) => setScreenshotLabel(e.target.value)}
+                  placeholder="যেমন: সাইন-আপ ড্যাশবোর্ডের স্ক্রিনশট দিন"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold outline-none focus:border-emerald-500"
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="mb-1 block text-xs font-bold text-slate-700">
+                  কীসের স্ক্রিনশট দিতে হবে — বিস্তারিত নির্দেশনা (ফাঁকা রাখলে দেখাবে না)
+                </label>
+                <textarea
+                  rows={2}
+                  value={screenshotHint}
+                  onChange={(e) => setScreenshotHint(e.target.value)}
+                  placeholder="যেমন: কাজ শেষ হওয়ার পর প্রোফাইল পেজ বা কনফার্মেশন মেসেজের পরিষ্কার স্ক্রিনশট আপলোড করুন।"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-emerald-500"
+                />
+              </div>
 
               <div className="sm:col-span-2 border-t border-emerald-200/80 pt-3">
                 <p className="mb-2 text-xs font-extrabold text-emerald-900">

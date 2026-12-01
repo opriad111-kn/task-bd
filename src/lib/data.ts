@@ -21,6 +21,11 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   updated_at: new Date().toISOString(),
 };
 
+export const DEFAULT_INSTRUCTIONS_TITLE = "কাজের নিয়মাবলী — যা যা করতে হবে";
+export const DEFAULT_SCREENSHOT_LABEL = "কাজের স্ক্রিনশট আপলোড করুন";
+export const DEFAULT_SCREENSHOT_HINT =
+  "কাজটি সম্পূর্ণ শেষ করার পর কনফার্মেশন বা ড্যাশবোর্ডের স্পষ্ট স্ক্রিনশট তুলে এখানে জমা দিন।";
+
 function isSchemaMissingError(
   error: { code?: string; message?: string } | null
 ): boolean {
@@ -34,9 +39,8 @@ function isSchemaMissingError(
   );
 }
 
-function normalizeSteps(raw: unknown): TaskStep[] {
-  if (!Array.isArray(raw)) return [];
-  return raw.map((item, idx) => {
+function normalizeStepItems(rawList: unknown[]): TaskStep[] {
+  return rawList.map((item, idx) => {
     const step = (item && typeof item === "object" ? item : {}) as Record<
       string,
       unknown
@@ -73,10 +77,68 @@ function normalizeSteps(raw: unknown): TaskStep[] {
   });
 }
 
-function normalizeTask(row: TaskPage): TaskPage {
+function unpackStepsPayload(raw: unknown): {
+  steps: TaskStep[];
+  instructionsTitle: string;
+  screenshotLabel: string;
+  screenshotHint: string;
+} {
+  if (Array.isArray(raw)) {
+    return {
+      steps: normalizeStepItems(raw),
+      instructionsTitle: DEFAULT_INSTRUCTIONS_TITLE,
+      screenshotLabel: DEFAULT_SCREENSHOT_LABEL,
+      screenshotHint: DEFAULT_SCREENSHOT_HINT,
+    };
+  }
+
+  if (raw && typeof raw === "object") {
+    const obj = raw as Record<string, unknown>;
+    const items = Array.isArray(obj.items) ? normalizeStepItems(obj.items) : [];
+    return {
+      steps: items,
+      instructionsTitle:
+        typeof obj.instructions_title === "string" && obj.instructions_title.trim()
+          ? obj.instructions_title
+          : DEFAULT_INSTRUCTIONS_TITLE,
+      screenshotLabel:
+        typeof obj.screenshot_label === "string" && obj.screenshot_label.trim()
+          ? obj.screenshot_label
+          : DEFAULT_SCREENSHOT_LABEL,
+      screenshotHint:
+        typeof obj.screenshot_hint === "string"
+          ? obj.screenshot_hint
+          : DEFAULT_SCREENSHOT_HINT,
+    };
+  }
+
   return {
-    ...row,
-    steps: normalizeSteps(row.steps),
+    steps: [],
+    instructionsTitle: DEFAULT_INSTRUCTIONS_TITLE,
+    screenshotLabel: DEFAULT_SCREENSHOT_LABEL,
+    screenshotHint: DEFAULT_SCREENSHOT_HINT,
+  };
+}
+
+export function normalizeTask(row: Record<string, unknown>): TaskPage {
+  const unpacked = unpackStepsPayload(row.steps);
+  const base = row as unknown as TaskPage;
+
+  return {
+    ...base,
+    steps: unpacked.steps,
+    instructions_title:
+      typeof row.instructions_title === "string" && row.instructions_title.trim()
+        ? row.instructions_title
+        : unpacked.instructionsTitle,
+    screenshot_label:
+      typeof row.screenshot_label === "string" && row.screenshot_label.trim()
+        ? row.screenshot_label
+        : unpacked.screenshotLabel,
+    screenshot_hint:
+      typeof row.screenshot_hint === "string"
+        ? row.screenshot_hint
+        : unpacked.screenshotHint,
   };
 }
 
@@ -165,7 +227,7 @@ export async function getActiveTasks(): Promise<{
     }
 
     return {
-      tasks: ((data as TaskPage[]) || [])
+      tasks: ((data as Record<string, unknown>[]) || [])
         .map(normalizeTask)
         .map(sanitizeTaskForPublic),
       schemaMissing: false,
@@ -210,7 +272,7 @@ export async function getPublicTaskBySlug(slug: string): Promise<{
     }
 
     return {
-      task: sanitizeTaskForPublic(normalizeTask(data as TaskPage)),
+      task: sanitizeTaskForPublic(normalizeTask(data as Record<string, unknown>)),
       schemaMissing: false,
       missingEnv,
     };
@@ -277,7 +339,7 @@ export async function getAdminDashboardData(): Promise<{
     if (submissionsRes.error) throw submissionsRes.error;
 
     return {
-      tasks: ((tasksRes.data as TaskPage[]) || []).map(normalizeTask),
+      tasks: ((tasksRes.data as Record<string, unknown>[]) || []).map(normalizeTask),
       submissions: (submissionsRes.data as TaskSubmission[]) || [],
       settings: (settingsRes.data as SiteSettings | null) ?? DEFAULT_SITE_SETTINGS,
       schemaMissing: false,
