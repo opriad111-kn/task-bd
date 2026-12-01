@@ -109,24 +109,24 @@ export async function POST(req: Request) {
       worker_field_enabled: body.worker_field_enabled !== false,
       worker_field_required: body.worker_field_required !== false,
       worker_field_label: String(
-        body.worker_field_label || "আপনার নাম বা জিমেইল"
+        body.worker_field_label || "আপনার সঠিক জিমেইল (Gmail)"
       ).trim(),
       worker_field_placeholder: String(
-        body.worker_field_placeholder || "যেমন: Rahim / example@gmail.com"
+        body.worker_field_placeholder || "example@gmail.com"
       ).trim(),
       screenshot_required: body.screenshot_required !== false,
       submit_button_text: String(
         body.submit_button_text || "কাজ সম্পন্ন — সাবমিট করুন"
       ).trim(),
       congrats_title: String(
-        body.congrats_title || "অভিনন্দন! আপনার কাজ সম্পন্ন হয়েছে"
+        body.congrats_title || "Congratulations!"
       ).trim(),
       congrats_subtitle: String(
-        body.congrats_subtitle || "Congratulations! Task Submitted"
+        body.congrats_subtitle || "TASK COMPLETED"
       ).trim(),
       congrats_message: String(
         body.congrats_message ||
-          "আপনার কাজের স্ক্রিনশট ও তথ্য সফলভাবে জমা হয়েছে। নিয়ম মেনে কাজ করার জন্য ধন্যবাদ!"
+          "Your work and screenshot proof have been submitted successfully. Thank you for completing the task accurately."
       ).trim(),
     };
 

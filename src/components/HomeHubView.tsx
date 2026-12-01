@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, CheckCircle2, ClipboardList, Sparkles } from "lucide-react";
+import { CheckCircle2, ClipboardList, Sparkles } from "lucide-react";
 import type { PublicTaskPage, SiteSettings } from "@/types/task";
 import { HighlightTitle } from "@/components/HighlightTitle";
 
@@ -8,19 +8,16 @@ const CARD_PALETTES = [
     card: "bg-gradient-to-br from-blue-50 via-sky-50 to-blue-100/90 border-blue-500/80 border-b-4 border-b-blue-600",
     badge: "bg-blue-600",
     iconBox: "from-blue-500 to-blue-700 shadow-blue-500/35",
-    chevron: "bg-blue-200/85 text-blue-700",
   },
   {
     card: "bg-gradient-to-br from-purple-50 via-fuchsia-50 to-purple-100/90 border-purple-500/80 border-b-4 border-b-purple-600",
     badge: "bg-purple-600",
     iconBox: "from-purple-500 to-violet-700 shadow-purple-500/35",
-    chevron: "bg-purple-200/85 text-purple-700",
   },
   {
     card: "bg-gradient-to-br from-emerald-50 via-green-50 to-emerald-100/90 border-emerald-500/80 border-b-4 border-b-emerald-600",
     badge: "bg-emerald-600",
     iconBox: "from-emerald-500 to-green-700 shadow-emerald-500/35",
-    chevron: "bg-emerald-200/85 text-emerald-700",
   },
 ];
 
@@ -78,7 +75,7 @@ export function HomeHubView({ settings, tasks }: HomeHubViewProps) {
                 <Link
                   key={task.id}
                   href={`/${task.slug}`}
-                  className={`group flex items-center gap-4 rounded-2xl border-2 p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${palette.card}`}
+                  className={`flex items-center gap-4 rounded-2xl border-2 p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${palette.card}`}
                 >
                   <div
                     className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br text-2xl font-extrabold text-white shadow-lg ${palette.iconBox}`}
@@ -101,12 +98,6 @@ export function HomeHubView({ settings, tasks }: HomeHubViewProps) {
                         {task.subtitle}
                       </p>
                     ) : null}
-                  </div>
-
-                  <div
-                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${palette.chevron}`}
-                  >
-                    <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-0.5" />
                   </div>
                 </Link>
               );

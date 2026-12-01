@@ -3,7 +3,6 @@
 import { useState, useRef, type FormEvent, type ChangeEvent } from "react";
 import {
   AlertTriangle,
-  ArrowRight,
   Check,
   CheckCircle2,
   ClipboardCheck,
@@ -22,6 +21,10 @@ import {
 import type { PublicTaskPage, StepColor, StepIcon } from "@/types/task";
 import { HighlightTitle } from "@/components/HighlightTitle";
 import { ConfettiCelebration } from "@/components/ConfettiCelebration";
+import {
+  validateSecretCodeInput,
+  validateWorkerInfo,
+} from "@/lib/validation";
 
 const STEP_COLOR_STYLES: Record<
   StepColor,
@@ -30,7 +33,6 @@ const STEP_COLOR_STYLES: Record<
     badge: string;
     iconBox: string;
     title: string;
-    chevron: string;
   }
 > = {
   blue: {
@@ -38,35 +40,30 @@ const STEP_COLOR_STYLES: Record<
     badge: "bg-blue-600",
     iconBox: "from-blue-500 to-blue-700 shadow-blue-500/35",
     title: "text-blue-950",
-    chevron: "bg-blue-200/85 text-blue-700",
   },
   purple: {
     card: "bg-gradient-to-br from-purple-50 via-fuchsia-50 to-purple-100/85 border-purple-500/80 border-b-4 border-b-purple-600",
     badge: "bg-purple-600",
     iconBox: "from-purple-500 to-violet-700 shadow-purple-500/35",
     title: "text-purple-950",
-    chevron: "bg-purple-200/85 text-purple-700",
   },
   green: {
     card: "bg-gradient-to-br from-emerald-50 via-green-50 to-emerald-100/85 border-emerald-500/80 border-b-4 border-b-emerald-600",
     badge: "bg-emerald-600",
     iconBox: "from-emerald-500 to-green-700 shadow-emerald-500/35",
     title: "text-emerald-950",
-    chevron: "bg-emerald-200/85 text-emerald-700",
   },
   amber: {
     card: "bg-gradient-to-br from-amber-50 via-yellow-50 to-amber-100/85 border-amber-500/80 border-b-4 border-b-amber-600",
     badge: "bg-amber-600",
     iconBox: "from-amber-500 to-orange-600 shadow-amber-500/35",
     title: "text-amber-950",
-    chevron: "bg-amber-200/85 text-amber-800",
   },
   pink: {
     card: "bg-gradient-to-br from-pink-50 via-rose-50 to-pink-100/85 border-pink-500/80 border-b-4 border-b-pink-600",
     badge: "bg-pink-600",
     iconBox: "from-pink-500 to-rose-600 shadow-pink-500/35",
     title: "text-rose-950",
-    chevron: "bg-pink-200/85 text-pink-700",
   },
 };
 
@@ -157,6 +154,11 @@ export function TaskPageView({ task }: TaskPageViewProps) {
       return;
     }
 
+    if (file.size < 1024) {
+      setErrorMsg("সঠিক ও স্পষ্ট স্ক্রিনশট আপলোড করুন।");
+      return;
+    }
+
     if (file.size > 5 * 1024 * 1024) {
       setErrorMsg("স্ক্রিনশট ফাইল ৫ মেগাবাইটের (5MB) কম হতে হবে।");
       return;
@@ -185,17 +187,32 @@ export function TaskPageView({ task }: TaskPageViewProps) {
     e.preventDefault();
     setErrorMsg("");
 
-    if (task.worker_field_enabled && task.worker_field_required && !workerInfo.trim()) {
-      setErrorMsg(`অনুগ্রহ করে "${task.worker_field_label}" লিখুন।`);
-      return;
+    if (task.worker_field_enabled) {
+      const workerErr = validateWorkerInfo(
+        workerInfo,
+        task.worker_field_label,
+        task.worker_field_required
+      );
+      if (workerErr) {
+        setErrorMsg(workerErr);
+        return;
+      }
     }
 
     if (
-      (task.secret_code_mode === "verify" || task.secret_code_mode === "collect") &&
-      !secretCodeInput.trim()
+      task.secret_code_mode === "verify" ||
+      task.secret_code_mode === "collect"
     ) {
-      setErrorMsg(`অনুগ্রহ করে "${task.secret_code_label}" লিখুন।`);
-      return;
+      const codeErr = validateSecretCodeInput(
+        secretCodeInput,
+        task.secret_code_mode === "verify" ? "collect" : task.secret_code_mode,
+        "",
+        task.secret_code_label
+      );
+      if (codeErr) {
+        setErrorMsg(codeErr);
+        return;
+      }
     }
 
     if (task.screenshot_required && !screenshotFile) {
@@ -218,9 +235,12 @@ export function TaskPageView({ task }: TaskPageViewProps) {
         body: formData,
       });
 
-      const data = (await res.json().catch(() => ({}))) as { error?: string; ok?: boolean };
-      if (!res.ok) {
-        setErrorMsg(data.error || "সাবমিট করতে সমস্যা হয়েছে। আবার চেষ্টা করুন।");
+      const data = (await res.json().catch(() => ({}))) as {
+        error?: string;
+        ok?: boolean;
+      };
+      if (!res.ok || !data.ok) {
+        setErrorMsg(data.error || "সঠিক তথ্য দিন। সাবমিট সম্পন্ন হয়নি।");
         return;
       }
 
@@ -263,7 +283,7 @@ export function TaskPageView({ task }: TaskPageViewProps) {
           </div>
         </section>
 
-        {/* Step Cards */}
+        {/* Step Cards (Clean without extra right arrow circles) */}
         {task.steps.length > 0 ? (
           <section className="space-y-4">
             {task.steps.map((item, idx) => {
@@ -272,7 +292,7 @@ export function TaskPageView({ task }: TaskPageViewProps) {
               return (
                 <div
                   key={`${item.badge}-${idx}`}
-                  className={`group flex items-center gap-4 rounded-2xl border-2 p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${style.card}`}
+                  className={`flex items-center gap-4 rounded-2xl border-2 p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${style.card}`}
                 >
                   <div
                     className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br text-white shadow-lg ${style.iconBox}`}
@@ -299,12 +319,6 @@ export function TaskPageView({ task }: TaskPageViewProps) {
                       </p>
                     ) : null}
                   </div>
-
-                  <div
-                    className={`hidden h-9 w-9 shrink-0 items-center justify-center rounded-full sm:flex ${style.chevron}`}
-                  >
-                    <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-                  </div>
                 </div>
               );
             })}
@@ -323,7 +337,7 @@ export function TaskPageView({ task }: TaskPageViewProps) {
           </section>
         ) : null}
 
-        {/* Secret Code Display Box (when admin enables display mode) */}
+        {/* Secret Code Display Box */}
         {task.secret_code_mode === "display" && task.secret_code ? (
           <section className="rounded-2xl border-2 border-indigo-400/80 border-b-4 border-b-indigo-600 bg-gradient-to-r from-indigo-50 via-violet-50 to-purple-50 p-4 shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -362,7 +376,7 @@ export function TaskPageView({ task }: TaskPageViewProps) {
           </section>
         ) : null}
 
-        {/* Job Action Link CTA */}
+        {/* Job Action Link CTA (Clean without arrow icon) */}
         {task.job_url ? (
           <section className="pt-1 text-center">
             {task.helper_text ? (
@@ -379,7 +393,6 @@ export function TaskPageView({ task }: TaskPageViewProps) {
             >
               <Rocket className="h-6 w-6" />
               <span>{task.cta_text || "কাজ শুরু করুন"}</span>
-              <ArrowRight className="h-5 w-5" />
             </a>
           </section>
         ) : null}
@@ -396,7 +409,7 @@ export function TaskPageView({ task }: TaskPageViewProps) {
                   {task.submit_title || "কাজের প্রুফ ও স্ক্রিনশট সাবমিট করুন"}
                 </h2>
                 <p className="text-xs text-indigo-100">
-                  কাজ সম্পূর্ণ করার পর নিচের তথ্য ও স্ক্রিনশট দিয়ে সাবমিট করুন
+                  সঠিক তথ্য ও স্ক্রিনশট ছাড়া কাজ সম্পন্ন হবে না
                 </p>
               </div>
             </div>
@@ -433,7 +446,7 @@ export function TaskPageView({ task }: TaskPageViewProps) {
                   type="text"
                   value={secretCodeInput}
                   onChange={(e) => setSecretCodeInput(e.target.value)}
-                  placeholder="কাজ থেকে প্রাপ্ত গোপন কোড লিখুন..."
+                  placeholder="কাজ থেকে প্রাপ্ত সঠিক গোপন কোড লিখুন..."
                   required
                   className="w-full rounded-xl border-2 border-slate-200 bg-slate-50/70 px-4 py-3 font-mono text-sm font-semibold text-slate-900 outline-none transition focus:border-violet-500 focus:bg-white focus:ring-4 focus:ring-violet-500/15"
                 />

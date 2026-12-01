@@ -37,13 +37,13 @@ create table if not exists public.tasks (
   submit_title text not null default 'কাজের প্রুফ ও স্ক্রিনশট সাবমিট করুন',
   worker_field_enabled boolean not null default true,
   worker_field_required boolean not null default true,
-  worker_field_label text not null default 'আপনার নাম বা জিমেইল',
-  worker_field_placeholder text not null default 'যেমন: Rahim / example@gmail.com',
+  worker_field_label text not null default 'আপনার সঠিক জিমেইল (Gmail)',
+  worker_field_placeholder text not null default 'example@gmail.com',
   screenshot_required boolean not null default true,
   submit_button_text text not null default 'কাজ সম্পন্ন — সাবমিট করুন',
-  congrats_title text not null default 'অভিনন্দন! আপনার কাজ সম্পন্ন হয়েছে',
-  congrats_subtitle text not null default 'Congratulations! Task Submitted',
-  congrats_message text not null default 'আপনার কাজের স্ক্রিনশট ও তথ্য সফলভাবে জমা হয়েছে। নিয়ম মেনে কাজ করার জন্য অসংখ্য ধন্যবাদ!',
+  congrats_title text not null default 'Congratulations!',
+  congrats_subtitle text not null default 'TASK COMPLETED',
+  congrats_message text not null default 'Your work and screenshot proof have been submitted successfully. Thank you for completing the task accurately.',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );

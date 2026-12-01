@@ -106,10 +106,10 @@ export function TaskEditorModal({
     task?.worker_field_required ?? true
   );
   const [workerFieldLabel, setWorkerFieldLabel] = useState(
-    task?.worker_field_label ?? "আপনার নাম বা জিমেইল"
+    task?.worker_field_label ?? "আপনার সঠিক জিমেইল (Gmail)"
   );
   const [workerFieldPlaceholder, setWorkerFieldPlaceholder] = useState(
-    task?.worker_field_placeholder ?? "যেমন: Rahim / example@gmail.com"
+    task?.worker_field_placeholder ?? "example@gmail.com"
   );
   const [screenshotRequired, setScreenshotRequired] = useState(
     task?.screenshot_required ?? true
@@ -119,14 +119,14 @@ export function TaskEditorModal({
   );
 
   const [congratsTitle, setCongratsTitle] = useState(
-    task?.congrats_title ?? "অভিনন্দন! আপনার কাজ সম্পন্ন হয়েছে"
+    task?.congrats_title ?? "Congratulations!"
   );
   const [congratsSubtitle, setCongratsSubtitle] = useState(
-    task?.congrats_subtitle ?? "Congratulations! Task Submitted"
+    task?.congrats_subtitle ?? "TASK COMPLETED"
   );
   const [congratsMessage, setCongratsMessage] = useState(
     task?.congrats_message ??
-      "আপনার কাজের স্ক্রিনশট ও তথ্য সফলভাবে জমা হয়েছে। নিয়ম মেনে কাজ করার জন্য অসংখ্য ধন্যবাদ!"
+      "Your work and screenshot proof have been submitted successfully. Thank you for completing the task accurately."
   );
 
   const [saving, setSaving] = useState(false);

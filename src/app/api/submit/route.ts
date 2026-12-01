@@ -5,6 +5,11 @@ import {
   ensureScreenshotsBucket,
   SCREENSHOTS_BUCKET,
 } from "@/lib/supabase/admin";
+import {
+  isValidImageMagicBytes,
+  validateSecretCodeInput,
+  validateWorkerInfo,
+} from "@/lib/validation";
 import type { TaskPage } from "@/types/task";
 
 const ALLOWED_MIME_TYPES = new Set([
@@ -22,6 +27,7 @@ const MIME_TO_EXT: Record<string, string> = {
 };
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
+const MIN_FILE_BYTES = 1024;
 
 export async function POST(req: Request) {
   try {
@@ -60,31 +66,25 @@ export async function POST(req: Request) {
       );
     }
 
-    if (task.worker_field_enabled && task.worker_field_required && !workerInfo) {
-      return NextResponse.json(
-        { error: `অনুগ্রহ করে "${task.worker_field_label}" পূরণ করুন।` },
-        { status: 400 }
+    if (task.worker_field_enabled) {
+      const workerErr = validateWorkerInfo(
+        workerInfo,
+        task.worker_field_label,
+        task.worker_field_required
       );
+      if (workerErr) {
+        return NextResponse.json({ error: workerErr }, { status: 400 });
+      }
     }
 
-    if (task.secret_code_mode === "verify") {
-      if (!secretCode) {
-        return NextResponse.json(
-          { error: "অনুগ্রহ করে গোপন কোড (Secret Code) লিখুন।" },
-          { status: 400 }
-        );
-      }
-      if (secretCode.toLowerCase() !== (task.secret_code || "").trim().toLowerCase()) {
-        return NextResponse.json(
-          { error: "গোপন কোডটি সঠিক নয়! সঠিক কোড দিয়ে আবার চেষ্টা করুন।" },
-          { status: 400 }
-        );
-      }
-    } else if (task.secret_code_mode === "collect" && !secretCode) {
-      return NextResponse.json(
-        { error: `অনুগ্রহ করে "${task.secret_code_label}" লিখুন।` },
-        { status: 400 }
-      );
+    const codeErr = validateSecretCodeInput(
+      secretCode,
+      task.secret_code_mode,
+      task.secret_code,
+      task.secret_code_label
+    );
+    if (codeErr) {
+      return NextResponse.json({ error: codeErr }, { status: 400 });
     }
 
     let screenshotUrl = "";
@@ -106,9 +106,23 @@ export async function POST(req: Request) {
           { status: 400 }
         );
       }
+      if (file.size < MIN_FILE_BYTES) {
+        return NextResponse.json(
+          { error: "সঠিক ও স্পষ্ট স্ক্রিনশট ফাইল আপলোড করুন।" },
+          { status: 400 }
+        );
+      }
       if (file.size > MAX_FILE_BYTES) {
         return NextResponse.json(
           { error: "স্ক্রিনশট সাইজ সর্বোচ্চ ৫ মেগাবাইট (5MB) হতে পারবে।" },
+          { status: 400 }
+        );
+      }
+
+      const buffer = Buffer.from(await file.arrayBuffer());
+      if (!isValidImageMagicBytes(new Uint8Array(buffer.subarray(0, 16)))) {
+        return NextResponse.json(
+          { error: "ফাইলটি সঠিক ইমেজ ফরম্যাটে নেই। আসল স্ক্রিনশট আপলোড করুন।" },
           { status: 400 }
         );
       }
@@ -118,7 +132,6 @@ export async function POST(req: Request) {
       const ext = MIME_TO_EXT[file.type] || "png";
       const safeSlug = slug.replace(/[^a-zA-Z0-9_-]/g, "_");
       const objectPath = `${safeSlug}/${Date.now()}-${randomUUID()}.${ext}`;
-      const buffer = Buffer.from(await file.arrayBuffer());
 
       const { error: uploadError } = await supabase.storage
         .from(SCREENSHOTS_BUCKET)
